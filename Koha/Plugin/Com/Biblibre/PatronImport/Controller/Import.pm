@@ -183,6 +183,10 @@ sub import_koha_conf_mappings {
     my $import_id = $cgi->param('import_id');
 
     my $koha_ldap = C4::Context->config('ldapserver');
+    # An id attribute on <ldapserver> adds an extra hash level (Bug 28278)
+    if ( exists $koha_ldap->{ldapserver} ) {
+        $koha_ldap = $koha_ldap->{ldapserver};
+    }
     my $mapping = $koha_ldap ? $koha_ldap->{mapping} : undef;
 
     if ( $mapping && ref($mapping) eq 'HASH' ) {

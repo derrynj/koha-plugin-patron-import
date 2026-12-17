@@ -18,6 +18,10 @@ sub in {
 
     if ( $ldap_conf->{use_koha_conf} ) {
         my $koha_ldap = C4::Context->config('ldapserver');
+        # An id attribute on <ldapserver> adds an extra hash level (Bug 28278)
+        if ( exists $koha_ldap->{ldapserver} ) {
+            $koha_ldap = $koha_ldap->{ldapserver};
+        }
         $ldap_conf->{ldap_host}     = $koha_ldap->{hostname};
         $ldap_conf->{ldap_user}     = $koha_ldap->{user};
         $ldap_conf->{ldap_pass}     = $koha_ldap->{pass};
