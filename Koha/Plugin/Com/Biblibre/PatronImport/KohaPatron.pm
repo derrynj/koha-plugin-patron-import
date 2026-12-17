@@ -230,8 +230,11 @@ sub to_koha {
                 my @changes;
                 foreach my $field ( keys %patron ) {
                     next unless $columns{$field};
-                    # Protected fields are never updated
-                    next if grep { $_ eq $field } @{ $conf->{protected} || [] };
+                    # Protected fields are never updated, except when the
+                    # stored value is blank/whitespace (to_protect agrees).
+                    if ( grep { $_ eq $field } @{ $conf->{protected} || [] } ) {
+                        next if $this->to_protect($borrowernumber, $field);
+                    }
                     my $new = defined $patron{$field} ? $patron{$field} : '';
                     $new = '' if $new =~ /^\s*$/;
                     my $old = $result->get_column($field);
