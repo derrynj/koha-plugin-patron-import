@@ -43,7 +43,11 @@ sub next {
 
 sub ldap_bind {
     my ($this, $ldap_conf) = @_;
-    my $ldap = Net::LDAP->new($ldap_conf->{ldap_host}) or die "$@";
+
+    my @ssl_opts;
+    push @ssl_opts, verify => 'none' if $ldap_conf->{ignore_cert};
+
+    my $ldap = Net::LDAP->new($ldap_conf->{ldap_host}, @ssl_opts) or die "$@";
     if ($ldap_conf->{anonymous_bind}) {
         $ldap->bind;
     } else {

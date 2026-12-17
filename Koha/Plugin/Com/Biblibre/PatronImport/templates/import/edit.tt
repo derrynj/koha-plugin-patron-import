@@ -235,6 +235,17 @@
                                 <div class="hint">Active Directory also accepts the userPrincipalName form: koha-reader@example.local</div>
                             </li>
                             <li>
+                                <label for="ignore_cert">Ignore certificate validation :</label>
+                                [% IF ignore_cert %]
+                                    <input name="ignore_cert" type="checkbox" checked="checked"/>
+                                [% ELSE %]
+                                    <input name="ignore_cert" type="checkbox"/>
+                                [% END %]
+                                <div class="hint">
+                                    Skip TLS certificate validation (for self-signed/internal CA certificates). The connection is still encrypted but open to man-in-the-middle attacks. Prefer installing the CA certificate on the Koha server.
+                                </div>
+                            </li>
+                            <li>
                                 <label for="ldap_pass">Password :</label>
                                 [% IF ldap_pass %]
                                     <input name="ldap_pass" type="text" value="[% ldap_pass %]" size="25"/>

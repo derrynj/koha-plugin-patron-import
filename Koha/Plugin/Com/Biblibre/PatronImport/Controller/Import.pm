@@ -148,6 +148,7 @@ sub _handle_ldap {
     my $settings = {
         ldap_host           => $cgi->param('ldap_host') || '',
         anonymous_bind      => $cgi->param('anonymous_bind') ? 1 : 0,
+        ignore_cert         => $cgi->param('ignore_cert') ? 1 : 0,
         ldap_user           => $cgi->param('ldap_user') || "",
         ldap_pass           => $cgi->param('ldap_pass') || "",
         search_base         => $cgi->param('search_base') || "",
