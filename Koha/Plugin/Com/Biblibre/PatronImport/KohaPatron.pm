@@ -389,6 +389,20 @@ sub to_koha {
             push @changes, "$field: '$old' -> '$new'";
         }
 
+        # Nothing to write: don't touch the patron or count it as updated.
+        my $xattrs = $patron{xattr};
+        my $has_xattr_changes = ( ref $xattrs eq 'ARRAY' && @$xattrs ) ? 1 : 0;
+        if ( !@changes && !$has_xattr_changes ) {
+            $this->{status} = 'skipped';
+            $import->{logger}->Add(
+                'info',
+                'No field changes, skipped',
+                $borrowernumber,
+                \%kept_patron
+            );
+            return '';
+        }
+
         eval { my $success = $stored_patron->set(\%patron)->store; };
         if ( $@ ) {
             $this->{status} = 'error';
@@ -401,9 +415,7 @@ sub to_koha {
             return;
         }
 
-        my $change_message = @changes
-            ? 'Changed: ' . join('; ', @changes)
-            : 'No field changes';
+        my $change_message = 'Changed: ' . join( '; ', @changes );
         $import->{logger}->Add( 'info', $change_message, $borrowernumber, \%kept_patron );
 
         # Update password.
