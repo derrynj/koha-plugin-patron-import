@@ -249,6 +249,7 @@ sub run {
         enable_plugins => 1,
         import_id      => $import_id,
         dry_run        => $dry_run,
+        info_logs      => $dry_run ? 1 : 0,
     });
 
     $runner->run_import();

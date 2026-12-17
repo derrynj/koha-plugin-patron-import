@@ -207,8 +207,29 @@ sub to_koha {
     my $borrowernumber = $this->_patron_exists;
 
     if ( $import->{dry_run} ) {
-       $this->{status} = $borrowernumber ? 'updated' : 'new';
-       return;
+        $this->{status} = $borrowernumber ? 'updated' : 'new';
+
+        if ( $borrowernumber ) {
+            my $existing = Koha::Patrons->find($borrowernumber);
+            if ( $existing ) {
+                my %columns = map { $_ => 1 } $existing->_resultset->result_source->columns;
+                my @changes;
+                foreach my $field ( keys %patron ) {
+                    next unless $columns{$field};
+                    my $old = $existing->get_column($field);
+                    $old = '' unless defined $old;
+                    my $new = defined $patron{$field} ? $patron{$field} : '';
+                    next if $old eq $new;
+                    push @changes, "$field: '$old' -> '$new'";
+                }
+                my $message = @changes
+                    ? 'Would change: ' . join('; ', @changes)
+                    : 'No field changes';
+                $import->{logger}->Add( 'info', $message, $borrowernumber, \%patron );
+            }
+        }
+
+        return;
     }
 
     # Check for message preferences protection.
