@@ -99,7 +99,9 @@ sub unbless_entry {
     my @attributes = $entry->attributes();
     foreach my $attribute (@attributes) {
         my $value = $entry->get_value($attribute);
-        $data->{$attribute} = $value || '';
+        # Lowercase: mappings from koha-conf/UI are lowercase, while AD
+        # returns canonical case (sAMAccountName, physicalDeliveryOfficeName...)
+        $data->{ lc $attribute } = $value || '';
     }
 
     return $data;
