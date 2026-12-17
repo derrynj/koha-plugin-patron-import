@@ -820,6 +820,10 @@ sub to_protect {
     $sth->execute($borrowernumber);
     my $result = $sth->fetchrow_array;
 
+    # Whitespace-only stored values (legacy data) count as unset, so a
+    # protected field can still be filled from the source.
+    return 0 if defined $result && $result =~ /^\s*$/;
+
     return 1 if is_set($result);
     return 0;
 }
