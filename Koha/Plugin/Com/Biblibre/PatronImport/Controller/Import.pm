@@ -238,4 +238,24 @@ sub import_koha_conf_mappings {
         . '&method=editfieldmappings&import_id=' . $import_id );
 }
 
+sub run {
+    my ($plugin, $params) = @_;
+    my $cgi = $plugin->{cgi};
+
+    my $import_id = $cgi->param('import_id');
+    my $dry_run   = $cgi->param('dry_run') ? 1 : 0;
+
+    my $runner = Koha::Plugin::Com::Biblibre::PatronImport->new({
+        enable_plugins => 1,
+        import_id      => $import_id,
+        dry_run        => $dry_run,
+    });
+
+    $runner->run_import();
+
+    print $cgi->redirect(
+        '/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport'
+        . '&method=showruns&import_id=' . $import_id );
+}
+
 1;

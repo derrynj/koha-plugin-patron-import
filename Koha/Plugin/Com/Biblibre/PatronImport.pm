@@ -99,6 +99,13 @@ sub importkohamappings {
     Koha::Plugin::Com::Biblibre::PatronImport::Controller::Import::import_koha_conf_mappings($self, $args);
 }
 
+sub runnow {
+    my ($self, $args) = @_;
+
+    use Koha::Plugin::Com::Biblibre::PatronImport::Controller::Import;
+    Koha::Plugin::Com::Biblibre::PatronImport::Controller::Import::run($self, $args);
+}
+
 sub editfieldmappings {
     my ($self, $args) = @_;
 

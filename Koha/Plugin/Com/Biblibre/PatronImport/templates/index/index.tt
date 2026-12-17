@@ -50,8 +50,12 @@
                                 <a href="/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport&method=editdebarments&import_id=[% i.id %]">Debarments</a> 
                             </li>
                             <li>
-                                <a href="/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport&method=editimport&id=[% i.id %]">Edit</a> - 
-                                <a href="/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport&method=deleteimport&id=[% i.id %]">Delete</a> - 
+                                <a href="/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport&method=editimport&id=[% i.id %]">Edit</a> -
+                                <a href="/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport&method=runnow&import_id=[% i.id %]&dry_run=1"
+                                   onclick="return confirm('Dry run: nothing will be written to the database. Process all records from the source now?')">Dry run</a> -
+                                <a href="/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport&method=runnow&import_id=[% i.id %]"
+                                   onclick="return confirm('Run this import for real now?')">Run now</a> -
+                                <a href="/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport&method=deleteimport&id=[% i.id %]">Delete</a>
                             </li>
                         </ol>
                     </fieldset>
