@@ -13,12 +13,24 @@
             if ($(this).val() == 'file-csv') {
                 $('#csv-file').show();
                 $('#ldap').hide();
+                $('#ldap-manual').hide();
             }
             else {
                 $('#ldap').show();
                 $('#csv-file').hide();
+                toggleLdapManual();
             }
         });
+
+        function toggleLdapManual() {
+            if ($('#type').val() == 'ldap' && !$('#use_koha_conf').is(':checked')) {
+                $('#ldap-manual').show();
+            } else {
+                $('#ldap-manual').hide();
+            }
+        }
+        $('#use_koha_conf').change(toggleLdapManual);
+        toggleLdapManual();
     });
 </script>
 </head>
@@ -202,7 +214,25 @@
                     </fieldset>
 
                     <fieldset class="rows" id="ldap">
-                        <legend>LDAP settings</legend>
+                        <legend>LDAP source</legend>
+
+                        <ol>
+                            <li>
+                                <label for="use_koha_conf">Use Koha's configured LDAP server :</label>
+                                [% IF use_koha_conf %]
+                                    <input name="use_koha_conf" id="use_koha_conf" type="checkbox" checked="checked"/>
+                                [% ELSE %]
+                                    <input name="use_koha_conf" id="use_koha_conf" type="checkbox"/>
+                                [% END %]
+                                <div class="hint">
+                                    Reuse the &lt;ldapserver&gt; block from koha-conf.xml (the one used for logins): host, bind user, password and search base. Field mappings below still come from this plugin. If no search filter is given, all enabled Active Directory user accounts are searched under the configured base.
+                                </div>
+                            </li>
+                        </ol>
+                    </fieldset>
+
+                    <fieldset class="rows" id="ldap-manual">
+                        <legend>LDAP settings (manual)</legend>
 
                         <ol>
                             <li>

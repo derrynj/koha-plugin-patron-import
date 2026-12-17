@@ -1,6 +1,7 @@
 package Koha::Plugin::Com::Biblibre::PatronImport::Source::Ldap;
 
 use Modern::Perl;
+use C4::Context;
 use Koha::Plugin::Com::Biblibre::PatronImport::Helper::Commons;
 use Koha::Plugin::Com::Biblibre::PatronImport::Helper::Mapping;
 use YAML;
@@ -15,11 +16,23 @@ sub in {
     # Connect to ldap server and load ldap entries.
     my $ldap_conf = $import->{config}{setup}{ldap};
 
+    if ( $ldap_conf->{use_koha_conf} ) {
+        my $koha_ldap = C4::Context->config('ldapserver');
+        $ldap_conf->{ldap_host}     = $koha_ldap->{hostname};
+        $ldap_conf->{ldap_user}     = $koha_ldap->{user};
+        $ldap_conf->{ldap_pass}     = $koha_ldap->{pass};
+        $ldap_conf->{anonymous_bind} = $koha_ldap->{anonymous_bind} ? 1 : 0;
+        $ldap_conf->{search_base} ||= $koha_ldap->{base};
+    }
+
     my $ldap = $this->ldap_bind($ldap_conf);
+
+    my $search_filter = $ldap_conf->{search_filter}
+        || '(&(objectClass=user)(objectCategory=person)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))';
 
     my $mesg = $ldap->search(
         base   => $ldap_conf->{search_base},
-        filter => $ldap_conf->{search_filter}
+        filter => $search_filter
     );
 
     if ($mesg->{resultCode}) {

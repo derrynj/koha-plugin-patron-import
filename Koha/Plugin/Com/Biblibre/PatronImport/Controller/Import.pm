@@ -146,6 +146,7 @@ sub _handle_ldap {
     my ( $cgi ) = @_;
 
     my $settings = {
+        use_koha_conf       => $cgi->param('use_koha_conf') ? 1 : 0,
         ldap_host           => $cgi->param('ldap_host') || '',
         anonymous_bind      => $cgi->param('anonymous_bind') ? 1 : 0,
         ignore_cert         => $cgi->param('ignore_cert') ? 1 : 0,
