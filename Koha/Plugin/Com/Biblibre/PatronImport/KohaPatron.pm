@@ -608,9 +608,10 @@ sub _patron_exists {
 
     return 0 unless @clauses;
 
-    # OR across matching points: a hit on any single point is a match.
-    # Matching points are unique identifiers, so one-point hits are safe.
-    $query .= ' AND ( ' . join(' OR ', @clauses) . ' ) ORDER BY borrowers.borrowernumber ';
+    # OR across matching points when match_any is set (a hit on any single
+    # point is a match), otherwise all points must match (AND).
+    my $joiner = $conf->{match_any} ? ' OR ' : ' AND ';
+    $query .= ' AND ( ' . join($joiner, @clauses) . ' ) ORDER BY borrowers.borrowernumber ';
 
     my $sth = $dbh->prepare($query);
     $sth->execute(@sqlargs);

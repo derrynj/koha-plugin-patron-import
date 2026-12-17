@@ -36,6 +36,7 @@ sub edit {
         my $name = $cgi->param('name');
         my $type = $cgi->param('type');
         my $createonly = $cgi->param('createonly') ? 1 : 0;
+        my $match_any = $cgi->param('match_any') ? 1 : 0;
         my $autocardnumber = $cgi->param('autocardnumber');
         my $clear_logs = $cgi->param('clear_log_older_than');
         my $flow_settings = _handle_flow_settings($cgi);
@@ -54,6 +55,7 @@ sub edit {
             name => $name,
             type => $type,
             createonly => $createonly,
+            match_any => $match_any,
             autocardnumber => $autocardnumber,
             clear_logs => $clear_logs,
             flow_settings => $flow_settings,
@@ -90,6 +92,7 @@ sub edit {
             name => $import->{name},
             type => $import->{type},
             createonly => $import->{createonly},
+            match_any => $import->{match_any},
             autocardnumber => $import->{autocardnumber},
             clear_logs => $import->{clear_logs},
             %{ $flow_settings }

@@ -77,6 +77,19 @@
                                 [% ELSE %]
                                     <input name="createonly" type="checkbox"/>
                                 [% END %]
+                                <div class="hint">Existing patrons are never updated, only missing ones are created.</div>
+                            </li>
+
+                            <li>
+                                <label for="match_any">Match on any matching point :</label>
+                                [% IF match_any %]
+                                    <input name="match_any" id="match_any" type="checkbox" checked="checked"/>
+                                [% ELSE %]
+                                    <input name="match_any" id="match_any" type="checkbox"/>
+                                [% END %]
+                                <div class="hint">
+                                    Checked: a patron matches if ANY matching point equals the incoming value (OR). Unchecked: ALL matching points must match (AND). OR is useful when legacy accounts only agree with AD on some identifiers (e.g. cardnumber but not userid).
+                                </div>
                             </li>
 
                             <li>

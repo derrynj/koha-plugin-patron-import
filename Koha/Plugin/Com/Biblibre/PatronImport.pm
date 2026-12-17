@@ -8,7 +8,7 @@ use Koha::Plugin::Com::Biblibre::PatronImport::Helper::SQL qw( :DEFAULT );
 use base qw(Koha::Plugins::Base);
 
 
-our $VERSION = '1.7';
+our $VERSION = '1.8';
 
 our $metadata = {
     name => 'Patron import',
@@ -505,7 +505,14 @@ sub upgrade {
             unless @$has_dry_run;
     }
 
-    $self->store_data({'__INSTALLED_VERSION__' => '1.7'});
+    if ($DBversion < '1.8') {
+        my $import_table = $self->get_qualified_table_name('import');
+        my $has_match_any = $dbh->selectcol_arrayref("SHOW COLUMNS FROM $import_table LIKE 'match_any'");
+        $dbh->do("ALTER TABLE $import_table ADD COLUMN match_any tinyint(1) NOT NULL DEFAULT 0;")
+            unless @$has_match_any;
+    }
+
+    $self->store_data({'__INSTALLED_VERSION__' => '1.8'});
 
     return 1;
 }

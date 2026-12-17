@@ -49,6 +49,7 @@ sub _load_db_conf {
     my ( $setup, $import_settings) = _load_setup($import_id);
     $conf->{setup} = $setup;
     $conf->{createonly} = $import_settings->{createonly} || 0;
+    $conf->{match_any} = $import_settings->{match_any} ? 1 : 0;
     $conf->{autocardnumber} = $import_settings->{autocardnumber} || 'no';
     $conf->{clear_logs} = $import_settings->{clear_logs} || 5;
     $conf->{plugins_enabled} = $import_settings->{plugins_enabled};
