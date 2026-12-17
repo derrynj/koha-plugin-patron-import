@@ -1,5 +1,6 @@
 [% INCLUDE 'doc-head-open.inc' %]
 <title>Configure Koha patron imports</title>
+<meta http-equiv="refresh" content="3"/>
 [% INCLUDE 'doc-head-close.inc' %]
 <script type="text/javascript">
     $(document).ready(function() {

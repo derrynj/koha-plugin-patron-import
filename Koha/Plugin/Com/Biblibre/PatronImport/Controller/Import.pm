@@ -245,19 +245,52 @@ sub run {
     my ($plugin, $params) = @_;
     my $cgi = $plugin->{cgi};
 
-    my $import_id = $cgi->param('import_id');
+    my $import_id = int( $cgi->param('import_id') || 0 );
     my $dry_run   = $cgi->param('dry_run') ? 1 : 0;
+    return unless $import_id;
 
-    my $runner = Koha::Plugin::Com::Biblibre::PatronImport->new({
-        enable_plugins => 1,
-        import_id      => $import_id,
-        dry_run        => $dry_run,
-        info_logs      => 1,
-    });
+    my $dbh = C4::Context->dbh;
+    my ($last_run_id) = $dbh->selectrow_array(
+        "SELECT MAX(id) FROM $plugin->{runs_table}" );
+    $last_run_id ||= 0;
 
-    $runner->run_import();
+    # Spawn the cron runner detached: it manages its own DB connection,
+    # so the web request returns immediately and the user watches the
+    # run's Logs page (auto-refreshing) while it works.
+    my $pluginsdir = C4::Context->config('pluginsdir');
+    my @dirs = ref $pluginsdir eq 'ARRAY' ? @$pluginsdir : ( $pluginsdir );
+    my $class_path = join( '/', split( '::', $plugin->{class} ) );
+    my $cron;
+    foreach my $dir ( @dirs ) {
+        my $candidate = "$dir/$class_path/cron/run-import.pl";
+        if ( -f $candidate ) { $cron = $candidate; last; }
+    }
+    unless ( $cron ) {
+        warn "PatronImport cron script not found for $plugin->{class}";
+        print $cgi->redirect(
+            '/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport'
+            . '&method=showruns&import_id=' . $import_id );
+        return;
+    }
 
-    my $run_id = $runner->{logger}{run_id};
+    my $koha_conf = $ENV{KOHA_CONF} || '/etc/koha/sites/library/koha-conf.xml';
+    my $flags = $dry_run ? '--dry-run' : '';
+    my $cmd = "/usr/bin/env KOHA_CONF=$koha_conf "
+            . "PERL5LIB=/usr/share/koha/lib:" . join( ':', @dirs ) . " "
+            . "/usr/bin/perl $cron -i $import_id $flags --info-logs"
+            . " > /dev/null 2>&1 &";
+    system("( $cmd )");
+
+    # Wait briefly for the background process to register its run row
+    my $run_id;
+    for ( 1 .. 40 ) {
+        select( undef, undef, undef, 0.25 );
+        ($run_id) = $dbh->selectrow_array(
+            "SELECT MAX(id) FROM $plugin->{runs_table} WHERE id > ?",
+            undef, $last_run_id );
+        last if $run_id;
+    }
+
     if ( $run_id ) {
         print $cgi->redirect(
             '/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport'
@@ -265,6 +298,7 @@ sub run {
         return;
     }
 
+    # Fallback: the (refreshing) runs list if the run row isn't there yet
     print $cgi->redirect(
         '/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport'
         . '&method=showruns&import_id=' . $import_id );
