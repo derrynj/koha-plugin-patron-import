@@ -654,15 +654,17 @@ sub _set_default {
             $patron->{$default_field} = $defaults->{$default_field};
             $this->{$default_field} = $defaults->{$default_field};
             my $replaced = $patron->{$default_field};
-            # In dry runs the change preview already covers defaults
-            unless ( $this->{import}{dry_run} ) {
-                $this->{import}->{logger}->Add(
-                    'info',
-                    "$default_field Replaced with $replaced",
-                    '',
-                    $patron
-                );
-            }
+            # Don't log defaults for protected fields (protection overrides
+            # them for existing patrons) or in dry runs (the change preview
+            # already covers them).
+            next if grep { $_ eq $default_field } @{ $conf->{protected} || [] };
+            next if $this->{import}{dry_run};
+            $this->{import}->{logger}->Add(
+                'info',
+                "$default_field Replaced with $replaced",
+                '',
+                $patron
+            );
         }
     }
 }
