@@ -51,6 +51,12 @@ our $plugins = {
 	'description' => "Transform Ymd, Y/m/d or d/m/Y to SQL format: Y-m-d",
 	package => 'Koha::Plugin::Com::Biblibre::PatronImport::TransformationPlugins::Date'
     },
+    numeric_only =>{
+	code => 'numeric_only',
+	name => "Numeric only",
+	'description' => "Keep the value only if it is entirely numeric, otherwise empty it (e.g. to reject AD built-in account descriptions used as cardnumbers).",
+	package => 'Koha::Plugin::Com::Biblibre::PatronImport::TransformationPlugins::NumericOnly'
+    },
 };
 
 sub all {
