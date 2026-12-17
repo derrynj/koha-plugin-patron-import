@@ -136,6 +136,25 @@ sub _handle_flow_settings {
     if ( $cgi->param('type') eq 'file-csv' ) {
         return _handle_csv($cgi);
     }
+
+    if ( $cgi->param('type') eq 'ldap' ) {
+        return _handle_ldap($cgi);
+    }
+}
+
+sub _handle_ldap {
+    my ( $cgi ) = @_;
+
+    my $settings = {
+        ldap_host           => $cgi->param('ldap_host') || '',
+        anonymous_bind      => $cgi->param('anonymous_bind') ? 1 : 0,
+        ldap_user           => $cgi->param('ldap_user') || "",
+        ldap_pass           => $cgi->param('ldap_pass') || "",
+        search_base         => $cgi->param('search_base') || "",
+        search_filter       => $cgi->param('search_filter') || "",
+    };
+
+    return to_json($settings);
 }
 
 sub _handle_csv {
