@@ -22,9 +22,13 @@ sub index {
         $run->{total} = $run->{new} + $run->{updated} + $run->{skipped} + $run->{error};
     }
 
+    # Auto-refresh only while a run is still in progress (no end timestamp)
+    my $running = grep { !defined $_->{end} } @$runs;
+
     $template->param(
         import_id => $import_id,
-        runs => $runs
+        runs => $runs,
+        running => $running
     );
 
     print $cgi->header(-type => 'text/html', -charset => 'UTF-8', -encoding => 'UTF-8');
@@ -120,10 +124,14 @@ sub logs {
     my $logs = GetFromTable( $plugin->{run_logs_table}, { run_id => $id, },
         "$additional ORDER BY time" );
 
+    # Auto-refresh only while the run is still in progress
+    my $running = ( $runs->[0] && !defined $runs->[0]->{end} ) ? 1 : 0;
+
     $template->param(
         id => $id,
         import_id => $runs->[0]->{import_id},
         logs => $logs,
+        running => $running,
         error_checked => $error_checked,
         info_checked => $info_checked,
         success_checked => $success_checked
