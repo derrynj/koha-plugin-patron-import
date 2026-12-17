@@ -377,6 +377,18 @@ sub to_koha {
             }
         }
 
+        # Field-level change list, logged like the dry-run preview.
+        my @changes;
+        my %columns = map { $_ => 1 } $stored_patron->_result->result_source->columns;
+        foreach my $field ( keys %patron ) {
+            next unless $columns{$field};
+            my $old = $stored_patron->_result->get_column($field);
+            $old = '' unless defined $old;
+            my $new = defined $patron{$field} ? $patron{$field} : '';
+            next if $old eq $new;
+            push @changes, "$field: '$old' -> '$new'";
+        }
+
         eval { my $success = $stored_patron->set(\%patron)->store; };
         if ( $@ ) {
             $this->{status} = 'error';
@@ -388,6 +400,11 @@ sub to_koha {
             );
             return;
         }
+
+        my $change_message = @changes
+            ? 'Changed: ' . join('; ', @changes)
+            : 'No field changes';
+        $import->{logger}->Add( 'info', $change_message, $borrowernumber, \%kept_patron );
 
         # Update password.
         my $userid = $stored_patron->userid();

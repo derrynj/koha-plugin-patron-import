@@ -252,10 +252,18 @@ sub run {
         enable_plugins => 1,
         import_id      => $import_id,
         dry_run        => $dry_run,
-        info_logs      => $dry_run ? 1 : 0,
+        info_logs      => 1,
     });
 
     $runner->run_import();
+
+    my $run_id = $runner->{logger}{run_id};
+    if ( $run_id ) {
+        print $cgi->redirect(
+            '/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport'
+            . "&method=runlogs&id=$run_id" );
+        return;
+    }
 
     print $cgi->redirect(
         '/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport'
