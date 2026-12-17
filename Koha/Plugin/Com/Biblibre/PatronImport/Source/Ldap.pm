@@ -6,6 +6,7 @@ use Koha::Plugin::Com::Biblibre::PatronImport::Helper::Commons;
 use Koha::Plugin::Com::Biblibre::PatronImport::Helper::Mapping;
 use YAML;
 use Net::LDAP;
+use Net::LDAP::Constant qw( LDAP_CONTROL_PAGED );
 use Data::Dumper;
 
 my $PAGE_SIZE = 500;
@@ -51,7 +52,6 @@ sub in {
     my $page;
     eval {
         require Net::LDAP::Control::Paged;
-        Net::LDAP::Control::Paged->import;
         $page = Net::LDAP::Control::Paged->new( size => $PAGE_SIZE );
     };
     warn "Paged LDAP search unavailable ($@), falling back to single search" if $@;
@@ -74,7 +74,7 @@ sub in {
         push @entries, $mesg->entries;
 
         last unless $page;
-        my ( $resp ) = $mesg->control( Net::LDAP::Control::Paged->type );
+        my ( $resp ) = $mesg->control( LDAP_CONTROL_PAGED );
         unless ( defined $resp ) {
             # Server ignored the paging control; results are complete.
             last;
