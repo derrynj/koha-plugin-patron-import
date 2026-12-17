@@ -27,6 +27,16 @@ sub in {
         $ldap_conf->{ldap_pass}     = $koha_ldap->{pass};
         $ldap_conf->{anonymous_bind} = $koha_ldap->{anonymous_bind} ? 1 : 0;
         $ldap_conf->{search_base} ||= $koha_ldap->{base};
+
+        # With auth_by_bind the <user> element is a bare account name that
+        # is never used for binds (users bind as themselves via
+        # principal_name). Make a usable bind identity for it.
+        if ( !$ldap_conf->{anonymous_bind}
+            && $koha_ldap->{auth_by_bind}
+            && $koha_ldap->{principal_name}
+            && $ldap_conf->{ldap_user} !~ /[@=]/ ) {
+            $ldap_conf->{ldap_user} = sprintf( $koha_ldap->{principal_name}, $ldap_conf->{ldap_user} );
+        }
     }
 
     my $ldap = $this->ldap_bind($ldap_conf);
@@ -39,9 +49,10 @@ sub in {
         filter => $search_filter
     );
 
-    if ($mesg->{resultCode}) {
-        warn "LDAP search failed with status $mesg->{resultCode} - $mesg->{errorMessage}";
+    if ($mesg->code) {
+        warn "LDAP search failed: " . $mesg->error;
         warn Data::Dumper::Dumper $mesg;
+        return $this;
     }
 
     # Set ldap specifics properties for ths object.
@@ -64,11 +75,17 @@ sub ldap_bind {
     my @ssl_opts;
     push @ssl_opts, verify => 'none' if $ldap_conf->{ignore_cert};
 
-    my $ldap = Net::LDAP->new($ldap_conf->{ldap_host}, @ssl_opts) or die "$@";
+    my $ldap = Net::LDAP->new($ldap_conf->{ldap_host}, @ssl_opts)
+        or die "LDAP connect to $ldap_conf->{ldap_host} failed: $@";
+
+    my $bind;
     if ($ldap_conf->{anonymous_bind}) {
-        $ldap->bind;
+        $bind = $ldap->bind;
     } else {
-        $ldap->bind( $ldap_conf->{ldap_user}, password => $ldap_conf->{ldap_pass}) or die "$@";
+        $bind = $ldap->bind( $ldap_conf->{ldap_user}, password => $ldap_conf->{ldap_pass} );
+    }
+    if ($bind->code) {
+        die "LDAP bind as $ldap_conf->{ldap_user} failed: " . $bind->error;
     }
 
     return $ldap;
