@@ -15,7 +15,7 @@ sub index {
     my $runs = GetFromTable(
         $plugin->{runs_table},
         { import_id => $import_id },
-        'ORDER BY end DESC'
+        'ORDER BY id DESC'
     );
 
     foreach my $run ( @$runs ) {
