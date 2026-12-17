@@ -225,8 +225,26 @@
                                     <input name="use_koha_conf" id="use_koha_conf" type="checkbox"/>
                                 [% END %]
                                 <div class="hint">
-                                    Reuse the &lt;ldapserver&gt; block from koha-conf.xml (the one used for logins): host, bind user, password and search base. Field mappings below still come from this plugin. If no search filter is given, all enabled Active Directory user accounts are searched under the configured base.
+                                    Reuse the &lt;ldapserver&gt; block from koha-conf.xml (the one used for logins): host, bind user, password and search base. Field mappings below still come from this plugin.
                                 </div>
+                            </li>
+                            <li>
+                                <label for="search_base">Search base (optional) :</label>
+                                [% IF search_base %]
+                                    <input name="search_base" type="text" value="[% search_base %]" size="35"/>
+                                [% ELSE %]
+                                    <input name="search_base" type="text" size="35" placeholder="OU=People,DC=example,DC=local"/>
+                                [% END %]
+                                <div class="hint">The OU holding your user accounts. Leave empty to use the &lt;ldapserver&gt; base; narrower is faster.</div>
+                            </li>
+                            <li>
+                                <label for="search_filter">Search filter (optional) :</label>
+                                [% IF search_filter %]
+                                    <input name="search_filter" type="text" value="[% search_filter %]" size="60"/>
+                                [% ELSE %]
+                                    <input name="search_filter" type="text" size="60" placeholder="(&amp;(objectClass=user)(objectCategory=person)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))"/>
+                                [% END %]
+                                <div class="hint">Leave empty for the Active Directory default: all enabled user accounts (excludes disabled via userAccountControl bit). Add conditions here to scope the import, e.g. (mail=*) for accounts with an email address.</div>
                             </li>
                         </ol>
                     </fieldset>
@@ -283,24 +301,6 @@
                                     <input name="ldap_pass" type="text" size="25"/>
                                 [% END %]
                                 <div class="hint">Password of the read user. For AD service accounts, set &ldquo;Password never expires&rdquo; and disable the interactive logon.</div>
-                            </li>
-                            <li>
-                                <label for="search_base">Search base :</label>
-                                [% IF search_base %]
-                                    <input name="search_base" type="text" value="[% search_base %]" size="35"/>
-                                [% ELSE %]
-                                    <input name="search_base" type="text" size="35" placeholder="OU=People,DC=example,DC=local"/>
-                                [% END %]
-                                <div class="hint">For Active Directory, the OU holding your user accounts (narrower than the domain root is faster).</div>
-                            </li>
-                            <li>
-                                <label for="search_filter">Search filter :</label>
-                                [% IF search_filter %]
-                                    <input name="search_filter" type="text" value="[% search_filter %]" size="35"/>
-                                [% ELSE %]
-                                    <input name="search_filter" type="text" size="60" placeholder="(&amp;(objectClass=user)(objectCategory=person)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))"/>
-                                [% END %]
-                                <div class="hint">The placeholder filter is the Active Directory default: all enabled user accounts (excludes disabled via userAccountControl bit).</div>
                             </li>
                         </ol>
                     </fieldset>
