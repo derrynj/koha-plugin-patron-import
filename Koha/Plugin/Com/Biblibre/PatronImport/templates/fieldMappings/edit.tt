@@ -100,6 +100,18 @@ Field mappings</div>
                         Oops. An error occurs while saving your mappings.
                     </div>
                 [% END %]
+                <div class="panel panel-info">
+                    <div class="panel-body">
+                        <a class="btn btn-default btn-sm" id="import_koha_conf"
+                           href="/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport&method=importkohamappings&import_id=[% import_id %]"
+                           onclick="return confirm('This will replace the current field mappings and default values with those from the <ldapserver> mapping in koha-conf.xml. Continue?')">
+                            <i class="fa fa-download"></i> Import mappings from koha-conf.xml
+                        </a>
+                        <div class="hint">
+                            Replaces this import's field mappings and default values with the ones configured for LDAP logins in koha-conf.xml (attribute names are lowercased to match the import engine). userid/cardnumber are added as matching points if none exist yet.
+                        </div>
+                    </div>
+                </div>
                 <form method="POST">
                     <input type="hidden" name="class" value="[% CLASS %]"/>
                     <input type="hidden" name="method" value="[% METHOD %]"/>

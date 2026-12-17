@@ -3,6 +3,7 @@ package Koha::Plugin::Com::Biblibre::PatronImport::Controller::Import;
 use Modern::Perl;
 
 use JSON qw( to_json from_json );
+use C4::Context;
 
 use Koha::Plugin::Com::Biblibre::PatronImport::Helper::SQL qw( :DEFAULT );
 use Koha::Plugin::Com::Biblibre::PatronImport::Helper::CSVConfig qw( :DEFAULT );
@@ -173,6 +174,64 @@ sub _handle_csv {
     };
 
     return to_json($settings);
+}
+
+sub import_koha_conf_mappings {
+    my ($plugin, $params) = @_;
+    my $cgi = $plugin->{cgi};
+
+    my $import_id = $cgi->param('import_id');
+
+    my $koha_ldap = C4::Context->config('ldapserver');
+    my $mapping = $koha_ldap ? $koha_ldap->{mapping} : undef;
+
+    if ( $mapping && ref($mapping) eq 'HASH' ) {
+        eval {
+            Delete($plugin->{field_mappings_table}, { import_id => $import_id });
+            Delete($plugin->{default_values_table}, { import_id => $import_id });
+
+            my $existing_matching_points =
+                GetFromTable($plugin->{matching_points_table}, { import_id => $import_id });
+
+            while ( my ($koha_field, $attrs) = each %$mapping ) {
+                next if $koha_field eq 'password';
+
+                my $source = $attrs->{is} // '';
+                my $fixed  = $attrs->{content} // '';
+
+                if ( $source ne '' ) {
+                    InsertInTable($plugin->{field_mappings_table}, {
+                        import_id   => $import_id,
+                        source      => lc $source,
+                        destination => $koha_field,
+                    });
+                }
+                elsif ( $fixed ne '' ) {
+                    InsertInTable($plugin->{default_values_table}, {
+                        import_id  => $import_id,
+                        koha_field => $koha_field,
+                        value      => $fixed,
+                    });
+                }
+
+                unless ( @$existing_matching_points ) {
+                    if ( $koha_field eq 'userid' or $koha_field eq 'cardnumber' ) {
+                        InsertInTable($plugin->{matching_points_table}, {
+                            import_id => $import_id,
+                            field     => $koha_field,
+                        });
+                    }
+                }
+            }
+        };
+        if ( my $error = $@ ) {
+            warn "import_koha_conf_mappings failed: $error";
+        }
+    }
+
+    print $cgi->redirect(
+        '/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport'
+        . '&method=editfieldmappings&import_id=' . $import_id );
 }
 
 1;
