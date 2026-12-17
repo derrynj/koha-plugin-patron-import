@@ -590,17 +590,27 @@ sub _patron_exists {
     };
 
     my @sqlargs;
+    my @clauses;
     foreach my $mpoint ( @{ $conf->{matchingpoint} } ) {
         die "Invalid matching point: '$mpoint'. Field doesn't exist." unless valid_field($mpoint);
-        if ( defined $this->{$mpoint} ) {
-            $query .= " AND $mpoint = ? ";
+        # Skip empty values: matching on an empty field would create
+        # false positives against patrons with empty fields.
+        if ( defined $this->{$mpoint} && length $this->{$mpoint} ) {
+            push @clauses, "$mpoint = ? ";
             push @sqlargs, $this->{$mpoint};
         } else {
             my ($value) = map { $_->{code} =~ $mpoint ? $_->{attribute} : () }  @{ $this->{xattr} };
-            $query .= ' AND (code = ? and attribute = ?) ';
+            next unless defined $value && length $value;
+            push @clauses, '(code = ? and attribute = ?) ';
             push @sqlargs, $mpoint, $value;
         }
     }
+
+    return 0 unless @clauses;
+
+    # OR across matching points: a hit on any single point is a match.
+    # Matching points are unique identifiers, so one-point hits are safe.
+    $query .= ' AND ( ' . join(' OR ', @clauses) . ' ) ORDER BY borrowers.borrowernumber ';
 
     my $sth = $dbh->prepare($query);
     $sth->execute(@sqlargs);
