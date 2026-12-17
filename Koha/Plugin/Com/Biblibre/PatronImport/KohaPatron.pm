@@ -207,6 +207,19 @@ sub to_koha {
     my $borrowernumber = $this->_patron_exists;
 
     if ( $import->{dry_run} ) {
+        # Mirror the real-run createonly behaviour: existing patrons are
+        # skipped entirely, no update preview for them.
+        if ( $borrowernumber && $conf->{createonly} ) {
+            $this->{status} = 'skipped';
+            $import->{logger}->Add(
+                'info',
+                'Patron exists, skipped (create only mode)',
+                $borrowernumber,
+                \%patron
+            );
+            return '';
+        }
+
         $this->{status} = $borrowernumber ? 'updated' : 'new';
 
         if ( $borrowernumber ) {
