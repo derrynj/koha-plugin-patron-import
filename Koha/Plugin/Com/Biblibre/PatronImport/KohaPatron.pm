@@ -212,11 +212,12 @@ sub to_koha {
         if ( $borrowernumber ) {
             my $existing = Koha::Patrons->find($borrowernumber);
             if ( $existing ) {
-                my %columns = map { $_ => 1 } $existing->_resultset->result_source->columns;
+                my $result = $existing->_result;
+                my %columns = map { $_ => 1 } $result->result_source->columns;
                 my @changes;
                 foreach my $field ( keys %patron ) {
                     next unless $columns{$field};
-                    my $old = $existing->get_column($field);
+                    my $old = $result->get_column($field);
                     $old = '' unless defined $old;
                     my $new = defined $patron{$field} ? $patron{$field} : '';
                     next if $old eq $new;
