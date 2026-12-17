@@ -217,10 +217,16 @@ sub to_koha {
                 my @changes;
                 foreach my $field ( keys %patron ) {
                     next unless $columns{$field};
+                    # Protected fields are never updated
+                    next if grep { $_ eq $field } @{ $conf->{protected} || [] };
+                    my $new = defined $patron{$field} ? $patron{$field} : '';
+                    $new = '' if $new =~ /^\s*$/;
                     my $old = $result->get_column($field);
                     $old = '' unless defined $old;
-                    my $new = defined $patron{$field} ? $patron{$field} : '';
-                    next if $old eq $new;
+                    $old = '' if $old =~ /^\s*$/;
+                    next if $new eq $old;
+                    # Blanks don't overwrite existing values unless erasable
+                    next if $new eq '' && !grep { $_ eq $field } @{ $conf->{erasable} || [] };
                     push @changes, "$field: '$old' -> '$new'";
                 }
                 my $message = @changes
@@ -604,12 +610,15 @@ sub _set_default {
             $patron->{$default_field} = $defaults->{$default_field};
             $this->{$default_field} = $defaults->{$default_field};
             my $replaced = $patron->{$default_field};
-            $this->{import}->{logger}->Add(
-                'info',
-                "$default_field Replaced with $replaced",
-                '',
-                $patron
-            );
+            # In dry runs the change preview already covers defaults
+            unless ( $this->{import}{dry_run} ) {
+                $this->{import}->{logger}->Add(
+                    'info',
+                    "$default_field Replaced with $replaced",
+                    '',
+                    $patron
+                );
+            }
         }
     }
 }
