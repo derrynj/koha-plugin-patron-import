@@ -8,10 +8,12 @@ use YAML;
 use Net::LDAP;
 use Data::Dumper;
 
+my $PAGE_SIZE = 500;
+
 sub in {
     my ($class, $import) = @_;
 
-    my $this = bless( {index => 0, entries => ''}, $class );
+    my $this = bless( {index => 0, entries => []}, $class );
 
     # Connect to ldap server and load ldap entries.
     my $ldap_conf = $import->{config}{setup}{ldap};
@@ -44,26 +46,63 @@ sub in {
     my $search_filter = $ldap_conf->{search_filter}
         || '(&(objectClass=user)(objectCategory=person)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))';
 
-    my $mesg = $ldap->search(
-        base   => $ldap_conf->{search_base},
-        filter => $search_filter
-    );
+    # Paged search: AD caps results (default 1000) per query, so page
+    # through with the Paged control when available.
+    my $page;
+    eval {
+        require Net::LDAP::Control::Paged;
+        Net::LDAP::Control::Paged->import;
+        $page = Net::LDAP::Control::Paged->new( size => $PAGE_SIZE );
+    };
+    warn "Paged LDAP search unavailable ($@), falling back to single search" if $@;
 
-    if ($mesg->code) {
-        warn "LDAP search failed: " . $mesg->error;
-        warn Data::Dumper::Dumper $mesg;
-        return $this;
+    my @entries;
+    while (1) {
+        my @controls = $page ? ( $page ) : ();
+        my $mesg = $ldap->search(
+            base    => $ldap_conf->{search_base},
+            filter  => $search_filter,
+            control => \@controls,
+        );
+
+        if ( $mesg->code ) {
+            warn "LDAP search failed: " . $mesg->error;
+            warn Data::Dumper::Dumper $mesg;
+            last;
+        }
+
+        push @entries, $mesg->entries;
+
+        last unless $page;
+        my ( $resp ) = $mesg->control( Net::LDAP::Control::Paged->type );
+        unless ( defined $resp ) {
+            # Server ignored the paging control; results are complete.
+            last;
+        }
+        my $cookie = $resp->cookie;
+        last if !defined $cookie || $cookie eq '';
+        $page->cookie($cookie);
+    }
+
+    # Abandon any unfinished cookie so the server frees its search state.
+    if ( $page ) {
+        $page->size(0);
+        $ldap->search(
+            base    => $ldap_conf->{search_base},
+            filter  => '(objectClass=*)',
+            control => [ $page ],
+        );
     }
 
     # Set ldap specifics properties for ths object.
-    $this->{entries} = $mesg,
+    $this->{entries} = \@entries;
 
     return $this;
 }
 
 sub next {
     my $this = shift;
-    my $entry = $this->{entries}->entry($this->{index}) or return;
+    my $entry = $this->{entries}[ $this->{index} ] or return;
     my $patron = $this->unbless_entry($entry);
     $this->{index}++;
     return process_mapping($patron);

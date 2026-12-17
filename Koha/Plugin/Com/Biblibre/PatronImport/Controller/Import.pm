@@ -250,6 +250,29 @@ sub run {
     return unless $import_id;
 
     my $dbh = C4::Context->dbh;
+
+    # If a run is already in progress for this import, just go watch it.
+    my ($in_progress_id) = $dbh->selectrow_array(
+        "SELECT MAX(id) FROM $plugin->{runs_table} WHERE import_id=? AND end IS NULL",
+        undef, $import_id );
+    if ( $in_progress_id ) {
+        print $cgi->redirect(
+            '/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport'
+            . "&method=runlogs&id=$in_progress_id" );
+        return;
+    }
+
+    # Spawn lock: rapid double-clicks or a cron/UI overlap must not start
+    # two runs for the same import.
+    my ($got_lock) = $dbh->selectrow_array(
+        "SELECT GET_LOCK(?, 0)", undef, "patronimport_run_$import_id" );
+    unless ( $got_lock ) {
+        print $cgi->redirect(
+            '/cgi-bin/koha/plugins/run.pl?class=Koha%3A%3APlugin%3A%3ACom%3A%3ABiblibre%3A%3APatronImport'
+            . '&method=showruns&import_id=' . $import_id );
+        return;
+    }
+
     my ($last_run_id) = $dbh->selectrow_array(
         "SELECT MAX(id) FROM $plugin->{runs_table}" );
     $last_run_id ||= 0;
@@ -274,10 +297,12 @@ sub run {
     }
 
     my $koha_conf = $ENV{KOHA_CONF} || '/etc/koha/sites/library/koha-conf.xml';
-    my $flags = $dry_run ? '--dry-run' : '';
+    my @flags;
+    push @flags, '--dry-run' if $dry_run;
+    push @flags, '--info-logs', '--success-log';
     my $cmd = "/usr/bin/env KOHA_CONF=$koha_conf "
             . "PERL5LIB=/usr/share/koha/lib:" . join( ':', @dirs ) . " "
-            . "/usr/bin/perl $cron -i $import_id $flags --info-logs"
+            . "/usr/bin/perl $cron -i $import_id @flags"
             . " > /dev/null 2>&1 &";
     system("( $cmd )");
 
@@ -290,6 +315,9 @@ sub run {
             undef, $last_run_id );
         last if $run_id;
     }
+
+    # Release the spawn lock
+    $dbh->do( "SELECT RELEASE_LOCK(?)", undef, "patronimport_run_$import_id" );
 
     if ( $run_id ) {
         print $cgi->redirect(
