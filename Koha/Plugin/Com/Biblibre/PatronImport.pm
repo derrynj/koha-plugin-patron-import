@@ -8,7 +8,7 @@ use Koha::Plugin::Com::Biblibre::PatronImport::Helper::SQL qw( :DEFAULT );
 use base qw(Koha::Plugins::Base);
 
 
-our $VERSION = '1.6';
+our $VERSION = '1.7';
 
 our $metadata = {
     name => 'Patron import',
@@ -28,6 +28,10 @@ sub new {
     $args->{metadata}->{class} = $class;
 
     my $self = $class->SUPER::new($args);
+
+    # Koha 21.05 never invokes the plugin upgrade hook automatically
+    eval { $self->upgrade(); };
+    warn "PatronImport upgrade failed: $@" if $@;
 
     $self->{import_table}  = $self->get_qualified_table_name('import');
     $self->{runs_table}  = $self->get_qualified_table_name('runs');
@@ -57,6 +61,7 @@ sub new {
         my $config = get_conf();
         $config->{info_logs} = $args->{info_logs};
         $config->{success_log} = $args->{success_log};
+        $config->{dry_run} = $args->{dry_run} ? 1 : 0;
 
         my $logger = Koha::Plugin::Com::Biblibre::PatronImport::Helper::Logger
             ->new($import_id, $config);
@@ -404,6 +409,11 @@ sub upgrade {
     my ( $self, $args ) = @_;
 
     my $DBversion = $self->retrieve_data('__INSTALLED_VERSION__');
+    unless ( defined $DBversion ) {
+        # Tables were created outside the upload flow; treat as 1.6
+        $self->store_data({'__INSTALLED_VERSION__' => '1.6'});
+        $DBversion = '1.6';
+    }
 
     my $dbh = C4::Context->dbh;
     my $import_table = $self->get_qualified_table_name('import');
@@ -488,7 +498,14 @@ sub upgrade {
         $dbh->do("ALTER TABLE $import_table ADD COLUMN plugins_enabled text COLLATE utf8_unicode_ci  NULL AFTER flow_settings;");
     }
 
-    $self->store_data({'__INSTALLED_VERSION__' => '1.6'});
+    if ($DBversion < '1.7') {
+        my $runs_table = $self->get_qualified_table_name('runs');
+        my $has_dry_run = $dbh->selectcol_arrayref("SHOW COLUMNS FROM $runs_table LIKE 'dry_run'");
+        $dbh->do("ALTER TABLE $runs_table ADD COLUMN dry_run tinyint(1) NOT NULL DEFAULT 0;")
+            unless @$has_dry_run;
+    }
+
+    $self->store_data({'__INSTALLED_VERSION__' => '1.7'});
 
     return 1;
 }

@@ -44,7 +44,8 @@ sub InitRun {
             updated     => 0,
             deleted     => 0,
             skipped     => 0,
-            error       => 0
+            error       => 0,
+            dry_run     => $self->{config}{dry_run} ? 1 : 0
         }
     );
 
