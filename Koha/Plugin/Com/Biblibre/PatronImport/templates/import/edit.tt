@@ -210,9 +210,9 @@
                                 [% IF ldap_host %]
                                     <input name="ldap_host" type="text" value="[% ldap_host %]" size="60"/>
                                 [% ELSE %]
-                                    <input name="ldap_host" type="text" size="60"/>
+                                    <input name="ldap_host" type="text" size="60" placeholder="ldaps://dc01.example.local:636"/>
                                 [% END %]
-                                <div class="hint">LDAP server URL or IP address, e.g. ldaps://ldap.example.org:636</div>
+                                <div class="hint">Active Directory: ldaps://your-dc.yourdomain.local:636 (SSL). Plain ldap://389 sends the bind password unencrypted.</div>
                             </li>
                             <li>
                                 <label for="anonymous_bind">Anonymous bind :</label>
@@ -222,7 +222,7 @@
                                     <input name="anonymous_bind" type="checkbox"/>
                                 [% END %]
                                 <div class="hint">
-                                    Check to authenticate without a distinguished name (login) and password.
+                                    Check to authenticate without a distinguished name (login) and password. Active Directory does not allow anonymous binds by default &mdash; leave unchecked.
                                 </div>
                             </li>
                             <li>
@@ -230,9 +230,9 @@
                                 [% IF ldap_user %]
                                     <input name="ldap_user" type="text" value="[% ldap_user %]" size="60"/>
                                 [% ELSE %]
-                                    <input name="ldap_user" type="text" size="60"/>
+                                    <input name="ldap_user" type="text" size="60" placeholder="CN=Koha Reader,OU=Service Accounts,DC=example,DC=local"/>
                                 [% END %]
-                                <div class="hint">Distinguished name of a user allowed to read the directory.</div>
+                                <div class="hint">Active Directory also accepts the userPrincipalName form: koha-reader@example.local</div>
                             </li>
                             <li>
                                 <label for="ldap_pass">Password :</label>
@@ -241,25 +241,25 @@
                                 [% ELSE %]
                                     <input name="ldap_pass" type="text" size="25"/>
                                 [% END %]
-                                <div class="hint">Password of the read user.</div>
+                                <div class="hint">Password of the read user. For AD service accounts, set &ldquo;Password never expires&rdquo; and disable the interactive logon.</div>
                             </li>
                             <li>
                                 <label for="search_base">Search base :</label>
                                 [% IF search_base %]
                                     <input name="search_base" type="text" value="[% search_base %]" size="35"/>
                                 [% ELSE %]
-                                    <input name="search_base" type="text" size="35"/>
+                                    <input name="search_base" type="text" size="35" placeholder="OU=People,DC=example,DC=local"/>
                                 [% END %]
-                                <div class="hint">The base organisational unit to search.</div>
+                                <div class="hint">For Active Directory, the OU holding your user accounts (narrower than the domain root is faster).</div>
                             </li>
                             <li>
                                 <label for="search_filter">Search filter :</label>
                                 [% IF search_filter %]
                                     <input name="search_filter" type="text" value="[% search_filter %]" size="35"/>
                                 [% ELSE %]
-                                    <input name="search_filter" type="text" size="35"/>
+                                    <input name="search_filter" type="text" size="60" placeholder="(&amp;(objectClass=user)(objectCategory=person)(!(userAccountControl:1.2.840.113556.1.4.803:=2)))"/>
                                 [% END %]
-                                <div class="hint">A valid LDAP filter. See https://ldap.com/ldap-filters/</div>
+                                <div class="hint">The placeholder filter is the Active Directory default: all enabled user accounts (excludes disabled via userAccountControl bit).</div>
                             </li>
                         </ol>
                     </fieldset>
